@@ -1,0 +1,7 @@
+﻿{
+  "hosting": {
+    "target": "pathdebug",
+    "public": "site",
+    "ignore": ["firebase.json", "**/.*"]
+  }
+}
