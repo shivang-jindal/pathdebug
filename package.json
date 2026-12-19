@@ -1,0 +1,37 @@
+{
+  "name": "pathdebug",
+  "version": "0.1.0",
+  "description": "Explain PATH problems and which executable of a command actually wins - duplicates, shadowed versions, version managers, PATHEXT.",
+  "type": "module",
+  "bin": {
+    "pathdebug": "src/cli.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/cli.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "keywords": [
+    "path",
+    "pathext",
+    "which",
+    "where",
+    "version-manager",
+    "nvm",
+    "pyenv",
+    "cli"
+  ],
+  "author": "Shivang Jindal",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shivang-jindal/pathdebug.git"
+  }
+}
