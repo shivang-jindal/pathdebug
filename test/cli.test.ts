@@ -129,3 +129,57 @@ test("cli text output lists version managers and duplicates", async () => {
   assert.match(text, /nvm/);
   assert.match(text, /duplicates/);
 });
+
+test("cli --quiet prints only the winning executable", async () => {
+  const fs = makeFs(["/a", "/b"], ["/a/tool", "/b/tool"], "/a:/b");
+  const { io, out } = capture();
+  assert.equal(await main(["tool", "--quiet"], fs, io), 0);
+  assert.equal(out.join("").trim(), "/a/tool");
+});
+
+test("cli -q without a command prints a PATH summary", async () => {
+  const fs = makeFs(["/a", "/b"], [], "/a:/gone:/a");
+  const { io, out } = capture();
+  await main(["-q"], fs, io);
+  assert.equal(out.join("").trim(), "PATH problems: 1 duplicate, 1 missing directory");
+});
+
+test("cli --quiet on a clean PATH says so", async () => {
+  const fs = makeFs(["/a"], [], "/a");
+  const { io, out } = capture();
+  await main(["--quiet"], fs, io);
+  assert.match(out.join(""), /PATH looks clean \(1 entries\)/);
+});
+
+test("cli --quiet reports a missing command and exits 1", async () => {
+  const fs = makeFs(["/a"], [], "/a");
+  const { io, out } = capture();
+  assert.equal(await main(["nope", "-q"], fs, io), 1);
+  assert.match(out.join(""), /nope: not found on PATH/);
+});
+
+test("cli --verbose adds the raw PATH value and per-hit details", async () => {
+  const fs = makeFs(["/a", "/b"], ["/a/tool", "/b/tool"], "/a:/b");
+  const { io, out } = capture();
+  await main(["tool", "--verbose"], fs, io);
+  const text = out.join("");
+  assert.match(text, /PATH=\/a:\/b/);
+  assert.match(text, /extension \(none\) {2}rank 0/);
+  assert.match(text, /shadowed by \/a\/tool/);
+});
+
+test("cli --verbose shows a raw entry that differs from its resolved path", async () => {
+  const fs = makeFs(["/a"], [], "/a/");
+  const { io, out } = capture();
+  await main(["--verbose"], fs, io);
+  assert.match(out.join(""), /raw: \/a\//);
+});
+
+test("cli rejects --quiet or --verbose combined with --json", async () => {
+  const fs = makeFs([], [], "");
+  const { io, err } = capture();
+  assert.equal(await main(["--quiet", "--verbose"], fs, io), 2);
+  assert.match(err.join(""), /cannot be combined/);
+  assert.equal(await main(["--quiet", "--json"], fs, io), 2);
+  assert.equal(await main(["--verbose", "--json"], fs, io), 2);
+});

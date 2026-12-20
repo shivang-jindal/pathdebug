@@ -32,7 +32,7 @@ There are no runtime or development dependencies.
 ## Usage
 
 ```sh
-pathdebug [command] [--json]
+pathdebug [command] [--json | --quiet | --verbose]
 ```
 
 Audit PATH:
@@ -53,13 +53,30 @@ Machine-readable output:
 node src/cli.ts node --json
 ```
 
+Just the winner, for scripts:
+
+```sh
+node src/cli.ts node --quiet    # prints the winning path, or "node: not found on PATH"
+```
+
+Everything, including the raw PATH value and per-hit ranks:
+
+```sh
+node src/cli.ts node --verbose
+```
+
 ### Options
 
 | Option | Meaning |
 | --- | --- |
 | `--json` | Print JSON instead of text. |
+| `--quiet`, `-q` | One line: the winning executable, or a short PATH summary (duplicates, missing directories). |
+| `--verbose` | Text report with the raw `PATH` value, each entry's raw text when it differs from the resolved path, and each hit's extension, rank and shadowing. |
 | `-h`, `--help` | Show help. |
 | `-v`, `--version` | Show the version. |
+
+`--json`, `--quiet` and `--verbose` are mutually exclusive: each one selects a
+different output shape.
 
 ### What the report contains
 
