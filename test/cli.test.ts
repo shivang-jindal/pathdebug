@@ -100,6 +100,45 @@ test("cli exits 2 for two commands", async () => {
   assert.match(err.join(""), /only one command/);
 });
 
+test("cli --dupes prints only duplicate and missing entries", async () => {
+  const fs = makeFs(["/a"], [], "/a:/gone:/a");
+  const { io, out } = capture();
+  assert.equal(await main(["--dupes"], fs, io), 0);
+  const text = out.join("");
+  assert.match(text, /1 duplicate, 1 missing directory/);
+  assert.match(text, /duplicate\s+\/a\s+\(entries 0, 2\)/);
+  assert.match(text, /missing\s+\/gone\s+\(entry 1\)/);
+  assert.ok(!text.includes("version managers"));
+  assert.ok(!text.includes("PATH inspection"));
+});
+
+test("cli --dupes on a clean PATH says so", async () => {
+  const fs = makeFs(["/a"], [], "/a");
+  const { io, out } = capture();
+  await main(["--dupes"], fs, io);
+  assert.equal(out.join("").trim(), "pathdebug --dupes: PATH looks clean (1 entry)");
+});
+
+test("cli --dupes --json prints only the focused report", async () => {
+  const fs = makeFs(["/a"], [], "/a:/gone:/a");
+  const { io, out } = capture();
+  await main(["--dupes", "--json"], fs, io);
+  const report = JSON.parse(out.join(""));
+  assert.deepEqual(Object.keys(report), ["platform", "delimiter", "duplicates", "missing"]);
+  assert.equal(report.duplicates.length, 1);
+  assert.equal(report.missing.length, 1);
+});
+
+test("cli rejects --dupes with a command, --quiet or --verbose", async () => {
+  const fs = makeFs([], [], "");
+  const { io, err } = capture();
+  assert.equal(await main(["--dupes", "node"], fs, io), 2);
+  assert.match(err.join(""), /does not take a command/);
+  assert.equal(await main(["--dupes", "--quiet"], fs, io), 2);
+  assert.match(err.join(""), /cannot be combined/);
+  assert.equal(await main(["--dupes", "--verbose"], fs, io), 2);
+});
+
 test("cli --help prints usage and exits 0", async () => {
   const fs = makeFs([], [], "");
   const { io, out } = capture();

@@ -6,9 +6,53 @@ A zero-dependency PATH inspector for Node 24. It explains why the wrong version 
 
 No build step, no install step, no telemetry: the source is TypeScript that Node 24 runs directly.
 
-## Why
+## What it solves
 
-"The wrong version is running" is almost always a PATH problem: an old nvm shim before the system install, a deleted directory, the same folder listed twice, or a `.cmd` shim winning over the `.exe` you meant. `which` prints one line. `pathdebug` prints the whole decision, in order.
+"The wrong version is running" is almost always a PATH problem:
+
+- an old nvm shim sits before the system install
+- a directory on PATH was deleted years ago
+- the same folder is listed twice
+- a `.cmd` shim wins over the `.exe` you meant
+
+`which` prints one line. `pathdebug` prints the whole decision, in order.
+
+## Before / after
+
+Before - `node` runs an old version and nobody knows where it comes from:
+
+```
+$ node --version
+v18.20.0
+```
+
+After - the winner and everything it shadows, in PATH order:
+
+```
+$ pathdebug node
+pathdebug: PATH inspection (win32, delimiter ";")
+  ...
+command: node
+  winner   C:\Users\me\AppData\Roaming\nvm\v18.20.0\node.exe  (PATH entry 2)
+  shadowed C:\Program Files\nodejs\node.exe  (PATH entry 8)
+```
+
+And when you only want the broken entries:
+
+```
+$ pathdebug --dupes
+pathdebug --dupes: 1 duplicate, 1 missing directory
+  duplicate  C:\Users\me\bin  (entries 3, 9)
+  missing    D:\old\tools  (entry 5)
+```
+
+## When to use it
+
+- The wrong `node`, `python`, `java` or `npm` runs after switching version managers.
+- A command works in one terminal and not another.
+- `command not found` right after installing something.
+- You want to clean up PATH: `--dupes` lists only duplicates and dead directories.
+- You are debugging a CI runner or container where the environment differs from your machine.
 
 ## Install
 
@@ -33,12 +77,19 @@ There are no runtime or development dependencies.
 
 ```sh
 pathdebug [command] [--json | --quiet | --verbose]
+pathdebug --dupes [--json]
 ```
 
 Audit PATH:
 
 ```sh
 node src/cli.ts
+```
+
+Only the entries that are duplicated or point at a missing directory:
+
+```sh
+node src/cli.ts --dupes
 ```
 
 Find out which `node` runs and what it shadows:
@@ -69,6 +120,7 @@ node src/cli.ts node --verbose
 
 | Option | Meaning |
 | --- | --- |
+| `--dupes` | Print only duplicate and missing PATH entries. With `--json`: `{ platform, delimiter, duplicates, missing }`. |
 | `--json` | Print JSON instead of text. |
 | `--quiet`, `-q` | One line: the winning executable, or a short PATH summary (duplicates, missing directories). |
 | `--verbose` | Text report with the raw `PATH` value, each entry's raw text when it differs from the resolved path, and each hit's extension, rank and shadowing. |
@@ -76,7 +128,8 @@ node src/cli.ts node --verbose
 | `-v`, `--version` | Show the version. |
 
 `--json`, `--quiet` and `--verbose` are mutually exclusive: each one selects a
-different output shape.
+different output shape. `--dupes` is an output mode too: it cannot be combined
+with `--quiet`, `--verbose` or a command.
 
 ### What the report contains
 
